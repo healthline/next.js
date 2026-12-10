@@ -1,6 +1,10 @@
 # Publish @healthline/next
 
-Publish from a terminal after the release changes merge to `master`. Follow the [repository setup](../readme.md#setup), renew your npm login, and confirm you have permission to publish to the healthline npm organization and push Git tags. Sign in to GitHub CLI to create the release.
+Publish from a terminal after the release changes merge to `master`. Follow the [repository setup](../readme.md#setup), renew your npm login, and confirm you have permission to publish to the healthline npm organization and push Git tags.
+
+Sign in to GitHub CLI, which publishes to GitHub Packages and creates the release. Its token needs the `write:packages` scope. If `gh auth status` doesn't list it, run `gh auth refresh --scopes write:packages`.
+
+Each release goes to two registries: npm, and [GitHub Packages](https://github.com/healthline/next.js/pkgs/npm/next). Publish to both until frontend installs from GitHub Packages.
 
 ## Pick the version
 
@@ -22,7 +26,7 @@ If a change fits two rows, use the larger bump. [Frontend's dependency range](ht
 
 ## 1. Set the version and do a dry run
 
-Run all three steps in one bash or zsh terminal. Steps 2 and 3 reuse `release_version`.
+Run all four steps in one bash or zsh terminal. Steps 2 to 4 reuse `release_version`.
 
 1. Type the version you picked after `release_version=`.
 2. Paste the block. It stops if the version is blank or the checkout has uncommitted changes.
@@ -40,7 +44,7 @@ yarn npm publish --access restricted --dry-run
 
 **Continue when** the dry run lists the expected files and ends with `Package would be published to https://registry.npmjs.org`. If the files look wrong, check `files` in the [package manifest](../package.json).
 
-## 2. Publish and verify the version
+## 2. Publish to npm and verify the version
 
 ```bash
 : "${release_version:?Set release_version as in step 1}" &&
@@ -58,7 +62,34 @@ yarn npm info "@healthline/next@$release_version" --fields version
 
 Continue when the returned version exactly matches `release_version`. Yarn can return the latest version when the requested one is absent.
 
-## 3. Record the release
+## 3. Publish to GitHub Packages and verify the version
+
+```bash
+: "${release_version:?Set release_version as in step 1}" &&
+release_archive="$(mktemp -d)/healthline-next-$release_version.tgz" &&
+yarn pack --out "$release_archive" &&
+env "npm_config_//npm.pkg.github.com/:_authToken=$(gh auth token)" \
+  npm publish "$release_archive" --@healthline:registry=https://npm.pkg.github.com
+```
+
+Yarn packs the archive the same way it did for npm, and npm's CLI uploads it. Don't swap in `yarn npm publish` here: Yarn sends GitHub Packages whichever token `~/.yarnrc.yml` holds for the `healthline` scope or for `npm.pkg.github.com`, ahead of the one this step passes.
+
+After npm prints `+ @healthline/next@` and the version, check the version and the package's visibility.
+
+```bash
+: "${release_version:?Set release_version as in step 1}" &&
+gh api orgs/healthline/packages/npm/next/versions --jq '.[].name' | grep -Fx "$release_version" &&
+gh api orgs/healthline/packages/npm/next --jq .visibility
+```
+
+Continue when the output is the version on one line and `internal` on the next. This repository is public and the package is not. If the visibility is anything else, stop and ask an owner of the healthline GitHub organization to set it back to internal in the [package settings](https://github.com/orgs/healthline/packages/npm/next/settings).
+
+If the publish fails, npm already has the version: fix the cause and run this step again, not step 2.
+
+- **401 or 403:** the GitHub CLI token lacks `write:packages`, or your account can't write to the package. Ask an admin of the package to check **Manage access** in the package settings.
+- **409, or `Cannot publish over existing version`:** GitHub Packages already has this version. Run the check above and continue.
+
+## 4. Record the release
 
 Restore the temporary version bump, then tag the source commit you published.
 

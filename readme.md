@@ -86,4 +86,4 @@ Start with the [typed rendering example](examples/render-article.ts). It shows h
 
 ## Releases
 
-To publish to npm and record the GitHub release, follow the [publishing runbook](docs/publishing.md). It also covers [CI install failures](docs/publishing.md#ci-install-failures).
+To publish to npm and GitHub Packages and record the GitHub release, follow the [publishing runbook](docs/publishing.md). It also covers [CI install failures](docs/publishing.md#ci-install-failures).

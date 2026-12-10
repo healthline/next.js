@@ -12,9 +12,6 @@
   "repository": "healthline/next.js",
   "bugs": "https://github.com/healthline/next.js",
   "homepage": "https://github.com/healthline/next.js",
-  "publishConfig": {
-    "registry": "https://registry.npmjs.org"
-  },
   "files": [
     "/bin",
     "/node",
