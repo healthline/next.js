@@ -2,13 +2,13 @@
 
 Publish from a terminal after the release changes merge to `master`. Follow the [repository setup](../readme.md#setup), renew your npm login, and confirm you have permission to publish to the healthline npm organization and push Git tags.
 
-Sign in to GitHub CLI, which publishes to GitHub Packages and creates the release. Its token needs the `write:packages` scope. If `gh auth status` doesn't list it, run `gh auth refresh --scopes write:packages`.
+Sign in to GitHub CLI. Its token is used to publish to GitHub Packages, and it creates the release. The token needs the `write:packages` scope. If `gh auth status` doesn't list it, run `gh auth refresh --scopes write:packages`.
 
 Each release goes to two registries: npm, and [GitHub Packages](https://github.com/healthline/next.js/pkgs/npm/next). Publish to both until frontend installs from GitHub Packages.
 
 ## Pick the version
 
-Look up the latest published version. `package.json` on `master` doesn't show it: step 1 sets the version only for the publish, and step 3 restores the file.
+Look up the latest published version. `package.json` on `master` doesn't show it: step 1 sets the version only for the publish, and step 4 restores the file.
 
 ```bash
 yarn npm info @healthline/next --fields version
@@ -86,7 +86,7 @@ Continue when the output is the version on one line and `internal` on the next. 
 
 If the publish fails, npm already has the version: fix the cause and run this step again, not step 2.
 
-- **401 or 403:** the GitHub CLI token lacks `write:packages`, or your account can't write to the package. Ask an admin of the package to check **Manage access** in the package settings.
+- **401 or 403:** the GitHub CLI token lacks `write:packages`, the token isn't authorized for the healthline organization's single sign-on, or your account can't write to the package. For single sign-on, open the organization on github.com to sign in, then run `gh auth refresh --scopes write:packages` again. Otherwise, ask an admin of the package to check **Manage access** in the package settings.
 - **409, or `Cannot publish over existing version`:** GitHub Packages already has this version. Run the check above and continue.
 
 ## 4. Record the release
